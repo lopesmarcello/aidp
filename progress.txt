@@ -1,39 +1,112 @@
-# Ralph Progress Log
-Started: Wed Mar  4 06:04:27 PST 2026
+## 2026-03-04 - US-008
+- Added `/summary` and `/summaryby` commands to `src/cli/interactive.ts`
+- `runSummaryWizard()`: lists 3 period options (este mês, semana passada, mês/ano específico); "semana passada" computes last Monday's date and calls `summaryByCommand('week', ref)`; "mês/ano específico" prompts for mes+ano then calls `summaryCommand`
+- `runSummaryByWizard()`: lists 3 criteria (week/month/year); week asks for optional ref date; month asks mes+ano; year asks ano
+- `/summary --mes N --ano YYYY` and `/summaryby criteria` with args execute directly without wizard
+- Imported `summaryCommand` and `summaryByCommand` from `commands/summary.js`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - `summaryByCommand('month', ref)` expects ref as `"YYYY-MM"` string (it splits on `-`)
+  - `summaryCommand` already handles spinner and error messaging for missing AI provider — no extra wrapper needed
+  - getCurrentDate() returns `{ year, month, day }` — use all three fields when computing relative dates
+---
+
+## 2026-03-04 - US-007
+- Added `/bugadd` wizard in `src/cli/interactive.ts`
+- `runBugAddWizard()`: Step 1 text input for description, Step 2 `list` for project (recent + 'Novo projeto' + 'Sem projeto'), Step 3 `list` for severity (baixa/media/alta/critica, default media)
+- `/bugadd "desc" --projeto X --severity alta` skips wizard and calls `bugAddCommand` directly
+- Project recorded in history via `recordProject()` after successful bug creation
+- Imported `bugAddCommand` from `commands/bugs.js`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - Severity step uses a fixed list (no custom input needed) — simpler than project/tags
+  - Use `default: 'media'` in the inquirer `list` prompt to highlight the default option
+  - Pattern is identical to `/taskadd` wizard but without tags step
+---
+
+## 2026-03-04 - US-006
+- Added `/taskadd` wizard in `src/cli/interactive.ts`
+- `runTaskAddWizard()`: Step 1 text input for description, Step 2 `list` for project (recent + 'Novo projeto' + 'Sem projeto'), Step 3 `list` for tags (recent + 'Novas tags' + 'Pular')
+- Selecting 'Novo projeto' or 'Novas tags' opens a follow-up `input` prompt
+- `/taskadd "desc" --projeto X --tags a,b` skips wizard and calls `taskAddCommand` directly
+- Project and tags recorded in history via `recordProject()` / `recordTags()` from `src/core/history.ts`
+- Imported `taskAddCommand` from `commands/tasks.js` and history functions from `core/history.js`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - For "new value" branches in list prompts, use a sentinel value like `__new__` and follow up with an `input` prompt
+  - When prefilled args are provided (via `--projeto`, `--tags`), skip the corresponding wizard steps
+  - Always record project/tags in history AFTER successful task creation
+---
+
+## 2026-03-04 - US-005
+- Added `/dailyadd` wizard in `src/cli/interactive.ts`
+- `/dailyadd` without text runs wizard: inquirer `input` prompt for description, then `list` prompt for category/prefix if any exist in current month's daily
+- `/dailyadd [text]` calls `dailyAddCommand` directly without wizard
+- `getRecentCategories()` reads current month's daily via `FileManager.readDaily()` and extracts unique `[category]` values (up to 5)
+- Ctrl+C handled by catching error with message containing 'force closed' or name 'ExitPromptError'
+- Imported `inquirer` (v9, classic API) and `dailyAddCommand` + `FileManager` + `findProjectRoot`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - Project uses `inquirer` v9 (not `@inquirer/prompts`) — import as `import inquirer from 'inquirer'` and use `inquirer.prompt([...])`
+  - When parameter name conflicts with an import (e.g. `input`), rename the param (e.g. `inputStr`) to avoid TS errors
+  - inquirer v9 Ctrl+C throws error with message 'force closed'; catch it to return gracefully without crashing
+---
+
+## 2026-03-04 - US-004
+- Added `/help` and `/help /comando` commands to `src/cli/interactive.ts`
+- Defined `COMMANDS` map with usage, description, flags, examples for all 12 commands
+- `renderHelp()`: no arg → renders full table via `ui.table()`; with arg → renders detail block for that command
+- Added `/help` case in `handleCommand()` switch
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - `ui.table(headers, rows)` from `ui.ts` renders a nicely styled cli-table3 table
+  - `/help /cmd` passes cmd as positional arg `_` via `parseArgs()` — no special parsing needed
+---
+
+## 2026-03-04 - US-003
+- Added command routing in `src/cli/interactive.ts` for `/daily`, `/tasks`, `/bugs`, `/status`, `/search`
+- Implemented `tokenize()` (quote-aware split) and `parseArgs()` (--flag value parser) helpers
+- Commands call existing command functions directly (dailyCommand, tasksCommand, bugsCommand, statusCommand, searchCommand)
+- readline is paused during async command execution and resumed after, preventing prompt overlap
+- Unknown commands show friendly error + hint to /help
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - Pause `rl` before awaiting async handlers: `rl.pause()` / `rl.resume()` prevents prompt overlap
+  - `tokenize()` handles quoted strings; `parseArgs()` maps `--flag value` to object keys; positional args go in `_`
+  - Command functions already accept optional options objects — pass undefined-safe flags directly
 ---
 
 ## Codebase Patterns
-- All src files use ESM with `.js` extension imports (even for .ts files)
-- AidpConfig from `src/config/defaults.ts` has `ai.provider`, `ai.model`, `ai.fallback`, `ai.providers` fields
-- Use lazy dynamic imports in provider.ts to avoid loading unused SDKs
-- Typecheck: `npx tsc --noEmit`
+- Use `npx tsc --noEmit` for typecheck
+- All imports use `.js` extension even for `.ts` files (ESM)
+- UI messages in PT-BR, code/vars in English
+- Error handling: `ui.err()` + `ui.info()` for next steps, never throw uncaught
+- IDs: PREFIX-NNN format (TASK-001, BUG-042), auto-incremented per folder
+- Path joins always via `path.join()`, never string concat
+- Use `inquirer` v9 (NOT `@inquirer/prompts`) — `import inquirer from 'inquirer'`, `await inquirer.prompt([{type, name, message, ...}])`
+- readline built-in Node.js for REPL loop and session command history
+
+---
+
+## 2026-03-04 - US-002
+- Created `src/core/history.ts` with read/write to `.aidp/cache/history.json`
+- Exports: `getRecentProjects(n, root)`, `getRecentTags(n, root)`, `recordProject(project, root)`, `recordTags(tags, root)`
+- FIFO deduplication with MAX_ENTRIES=20 cap per category; fallback to empty arrays on missing/corrupt file
+- `getRecentProjects` merges config.toml top-level `projects` array (if present) into suggestions
+- Files changed: `src/core/history.ts` (created)
+- **Learnings for future iterations:**
+  - Cast `AidpConfig` to `unknown` first, then to `Record<string, unknown>` to read non-typed config fields
+  - `loadConfig()` accepts optional root arg; same for `findProjectRoot()` and `getConfigDir()`
+  - Cache files live at `.aidp/cache/` — mkdir recursive before write
 ---
 
 ## 2026-03-04 - US-001
-- What was implemented: AIMessage, AIResponse, AIProvider interfaces + createProvider() factory + getAvailableProvider() with fallback logic in src/ai/provider.ts. Stub provider files created for anthropic, openai, groq, ollama.
-- Files changed: src/ai/provider.ts, src/ai/anthropic.ts, src/ai/openai.ts, src/ai/groq.ts, src/ai/ollama.ts
+- Implemented interactive REPL session launched when `aidp` is run with no arguments
+- Created `src/cli/interactive.ts` with `startInteractiveSession()`: styled header (project name, version, current date), readline-based `> ` prompt, command history via readline historySize, `/exit`/`/quit`/`/q` gracefully closes with message, Ctrl+C (SIGINT) exits cleanly
+- Modified `src/index.ts`: detect `process.argv.length === 2` to invoke interactive session; wrapped Commander.js setup in `else` block for backward compatibility
 - **Learnings for future iterations:**
-  - provider.ts uses lazy dynamic imports so each provider SDK is only loaded when needed
-  - Stub providers already implement isAvailable() via env var checks (except ollama which uses HTTP)
-  - US-002 through US-004 should replace the stub implementations with real SDK calls
+  - `readline.createInterface` with `terminal: true` automatically handles up/down arrow history
+  - Node.js stays alive as long as readline interface is open (stdin), no need for extra event loop tricks
+  - When wrapping Commander.js in `else`, ensure closing `}` is added at end of file
+  - Interactive commands use `/command` prefix (slash-based routing) unlike CLI which uses bare subcommands
 ---
-
-## 2026-03-04 - US-002 through US-010 (Fase 2 completa)
-### Implementado:
-- **US-002**: groq.ts (groq-sdk), ollama.ts (fetch /api/chat)
-- **US-003**: anthropic.ts (@anthropic-ai/sdk, system msg separado, tokensUsed=input+output)
-- **US-004**: openai.ts (openai SDK, tokensUsed=total_tokens)
-- **US-005**: tokenEstimator.ts, prompts.ts (buildSummaryPrompt, buildDeduplicationPrompt)
-- **US-006**: summaryCommand em summary.ts — spinner, dedup pipeline, salva relatório
-- **US-007**: summaryByCommand — week/month/year com cálculo ISO week number
-- **US-008**: extractKeywords, findKeywordCandidates, deduplicateDailyItems no indexer.ts
-- **US-009**: aiDeduplicateCandidates no indexer.ts, saveConfirmedLinks na classe Indexer
-- **US-010**: linkCommand em link.ts — inquirer list, rewrite daily file, update cache
-- Todos os comandos registrados em src/index.ts
-- `npx tsc --noEmit` passa sem erros
-
-### Learnings:
-- Summary command obtém provider antes do spinner para mostrar erro de API key antes de iniciar
-- aiDeduplicateCandidates usa regex `/\{[\s\S]*\}/` para extrair JSON de resposta com markdown code blocks
-- summaryby week usa ISO week number; Month delega para summaryCommand; Year usa readAllTasks/readAllBugs
-- link.ts localiza linha no arquivo por contagem de itens por data (não por texto exato) para robustez

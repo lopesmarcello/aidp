@@ -9,6 +9,16 @@ import { statusCommand } from './cli/commands/status.js';
 import { searchCommand } from './cli/commands/search.js';
 import { summaryCommand, summaryByCommand } from './cli/commands/summary.js';
 import { linkCommand } from './cli/commands/link.js';
+import { startInteractiveSession } from './cli/interactive.js';
+
+// ─── Interactive Mode ──────────────────────────────────────
+
+if (process.argv.length === 2) {
+  startInteractiveSession().catch((err: unknown) => {
+    console.error(err);
+    process.exit(1);
+  });
+} else {
 
 const program = new Command();
 
@@ -121,3 +131,4 @@ program
 // ─── Parse & Run ──────────────────────────────────────────
 
 program.parse();
+}
