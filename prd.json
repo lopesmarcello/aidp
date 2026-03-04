@@ -36,7 +36,7 @@
       "id": "US-003",
       "title": "Fullscreen layout com header fixo e largura total",
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "description": "Melhorar o layout da sessão interativa para ocupar visualmente 100% da largura do terminal. O header deve se adaptar ao tamanho do terminal, e a sessão deve reagir corretamente a resize do terminal.",
       "acceptanceCriteria": [
         "Header da sessão interativa ocupa 100% da largura do terminal",

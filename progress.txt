@@ -1,4 +1,5 @@
 ## Codebase Patterns
+- Terminal width: use `process.stdout.columns || 80` in `renderHeader()`; read at call time so resize is handled automatically on next render
 - Tags e categorias de daily items: categorias vêm de `[tag]` nos itens de daily (extraídas via `getRecentCategories()`); custom tags persistidas em `.aidp/cache/tags.json` via `src/core/tags.ts`
 - Config dir: `.aidp/`, cache dir: `.aidp/cache/` — usar `getConfigDir()` e `path.join(getConfigDir(r), 'cache', 'arquivo.json')`
 - prd.json está no .gitignore — usar `git add -f prd.json` para commitá-lo
@@ -26,4 +27,15 @@ Started: Wed Mar  4 11:42:41 PST 2026
   - O modo interativo é detectado por ausência de args não-mode; `--mode=step` é o único arg permitido sem entrar no modo commander
   - `sessionMode` é variável de módulo para evitar passar o modo por toda cadeia de funções
   - `console.clear()` equivale a limpar a tela no terminal; `renderHeader()` reexibe o cabeçalho após limpeza
+---
+
+## 2026-03-04 - US-003
+- Implementado fullscreen layout com header adaptativo à largura do terminal
+- Modificado `src/cli/interactive.ts`: `renderHeader()` agora lê `process.stdout.columns` (mínimo 40) para calcular `innerWidth`, gera `─` repetido para bordas e padding dinâmico para conteúdo das linhas
+- Header usa `╭` + `─` * innerWidth + `╮` sem indentação, ocupando 100% da largura
+- Sem necessidade de listener SIGWINCH — cada chamada de `renderHeader()` lê o tamanho atual do terminal, então o resize é capturado automaticamente no próximo output
+- **Learnings for future iterations:**
+  - `process.stdout.columns` pode ser undefined em ambientes não-TTY; sempre usar `|| 80` como fallback
+  - Ao calcular padding de strings chalk, lembrar que ANSI codes não contam — calcular visible length a partir das strings originais sem chalk
+  - `Math.max(0, ...)` para padding evita valores negativos em terminais muito estreitos
 ---
