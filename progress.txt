@@ -1,3 +1,17 @@
+## 2026-03-04 - US-005
+- Added `/dailyadd` wizard in `src/cli/interactive.ts`
+- `/dailyadd` without text runs wizard: inquirer `input` prompt for description, then `list` prompt for category/prefix if any exist in current month's daily
+- `/dailyadd [text]` calls `dailyAddCommand` directly without wizard
+- `getRecentCategories()` reads current month's daily via `FileManager.readDaily()` and extracts unique `[category]` values (up to 5)
+- Ctrl+C handled by catching error with message containing 'force closed' or name 'ExitPromptError'
+- Imported `inquirer` (v9, classic API) and `dailyAddCommand` + `FileManager` + `findProjectRoot`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - Project uses `inquirer` v9 (not `@inquirer/prompts`) — import as `import inquirer from 'inquirer'` and use `inquirer.prompt([...])`
+  - When parameter name conflicts with an import (e.g. `input`), rename the param (e.g. `inputStr`) to avoid TS errors
+  - inquirer v9 Ctrl+C throws error with message 'force closed'; catch it to return gracefully without crashing
+---
+
 ## 2026-03-04 - US-004
 - Added `/help` and `/help /comando` commands to `src/cli/interactive.ts`
 - Defined `COMMANDS` map with usage, description, flags, examples for all 12 commands
@@ -29,7 +43,7 @@
 - Error handling: `ui.err()` + `ui.info()` for next steps, never throw uncaught
 - IDs: PREFIX-NNN format (TASK-001, BUG-042), auto-incremented per folder
 - Path joins always via `path.join()`, never string concat
-- @inquirer/prompts available for interactive wizards (already in package.json)
+- Use `inquirer` v9 (NOT `@inquirer/prompts`) — `import inquirer from 'inquirer'`, `await inquirer.prompt([{type, name, message, ...}])`
 - readline built-in Node.js for REPL loop and session command history
 
 ---
