@@ -4,12 +4,13 @@ import inquirer from 'inquirer';
 import { ui } from './ui.js';
 import { getCurrentDate } from '../config/defaults.js';
 import { dailyCommand, dailyAddCommand } from './commands/daily.js';
-import { tasksCommand } from './commands/tasks.js';
+import { tasksCommand, taskAddCommand } from './commands/tasks.js';
 import { bugsCommand } from './commands/bugs.js';
 import { statusCommand } from './commands/status.js';
 import { searchCommand } from './commands/search.js';
 import { FileManager } from '../core/fileManager.js';
 import { findProjectRoot } from '../config/loader.js';
+import { getRecentProjects, getRecentTags, recordProject, recordTags } from '../core/history.js';
 
 const VERSION = '0.1.0';
 
@@ -274,6 +275,109 @@ async function runDailyAddWizard(): Promise<void> {
   }
 }
 
+/** Run the /taskadd wizard using inquirer prompts. */
+async function runTaskAddWizard(prefilled: { description?: string; projeto?: string; tags?: string }): Promise<void> {
+  try {
+    // Step 1: Description
+    let description = prefilled.description ?? '';
+    if (!description.trim()) {
+      const ans = await inquirer.prompt<{ description: string }>([
+        {
+          type: 'input',
+          name: 'description',
+          message: 'Descrição da task:',
+          validate: (v: string) => v.trim().length > 0 || 'Informe uma descrição.',
+        },
+      ]);
+      description = ans.description.trim();
+    }
+
+    // Step 2: Project
+    let projeto = prefilled.projeto ?? undefined;
+    if (!projeto) {
+      const recentProjects = getRecentProjects(5);
+      const projectChoices = [
+        ...recentProjects.map(p => ({ name: p, value: p })),
+        { name: 'Novo projeto', value: '__new__' },
+        { name: 'Sem projeto', value: '' },
+      ];
+
+      const { projectChoice } = await inquirer.prompt<{ projectChoice: string }>([
+        {
+          type: 'list',
+          name: 'projectChoice',
+          message: 'Projeto:',
+          choices: projectChoices,
+        },
+      ]);
+
+      if (projectChoice === '__new__') {
+        const { newProject } = await inquirer.prompt<{ newProject: string }>([
+          {
+            type: 'input',
+            name: 'newProject',
+            message: 'Nome do projeto:',
+            validate: (v: string) => v.trim().length > 0 || 'Informe um nome.',
+          },
+        ]);
+        projeto = newProject.trim() || undefined;
+      } else {
+        projeto = projectChoice || undefined;
+      }
+    }
+
+    // Step 3: Tags
+    let tagsStr = prefilled.tags ?? undefined;
+    if (tagsStr === undefined) {
+      const recentTagsList = getRecentTags(5);
+      const tagChoices = [
+        ...recentTagsList.map(t => ({ name: t, value: t })),
+        { name: 'Novas tags', value: '__new__' },
+        { name: 'Pular', value: '' },
+      ];
+
+      const { tagChoice } = await inquirer.prompt<{ tagChoice: string }>([
+        {
+          type: 'list',
+          name: 'tagChoice',
+          message: 'Tags (opcional):',
+          choices: tagChoices,
+        },
+      ]);
+
+      if (tagChoice === '__new__') {
+        const { newTags } = await inquirer.prompt<{ newTags: string }>([
+          {
+            type: 'input',
+            name: 'newTags',
+            message: 'Tags (separadas por vírgula):',
+          },
+        ]);
+        tagsStr = newTags.trim() || undefined;
+      } else {
+        tagsStr = tagChoice || undefined;
+      }
+    }
+
+    // Create the task
+    await taskAddCommand(description, { projeto, tags: tagsStr });
+
+    // Record in history
+    if (projeto) recordProject(projeto);
+    if (tagsStr) recordTags(tagsStr.split(',').map(t => t.trim()).filter(Boolean));
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('force closed') || err.name === 'ExitPromptError')
+    ) {
+      console.log();
+      console.log(ui.warn('Wizard cancelado.'));
+      return;
+    }
+    throw err;
+  }
+}
+
 async function handleCommand(inputStr: string): Promise<void> {
   const tokens = tokenize(inputStr);
   if (tokens.length === 0) return;
@@ -330,6 +434,20 @@ async function handleCommand(inputStr: string): Promise<void> {
           await dailyAddCommand(text);
         } else {
           await runDailyAddWizard();
+        }
+        break;
+      }
+
+      case '/taskadd': {
+        const description = args['_'] || '';
+        const projeto = args['projeto'];
+        const tags = args['tags'];
+        if (description) {
+          await taskAddCommand(description, { projeto, tags });
+          if (projeto) recordProject(projeto);
+          if (tags) recordTags(tags.split(',').map((t: string) => t.trim()).filter(Boolean));
+        } else {
+          await runTaskAddWizard({ projeto, tags });
         }
         break;
       }
