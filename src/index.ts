@@ -7,6 +7,8 @@ import { taskAddCommand, tasksCommand } from './cli/commands/tasks.js';
 import { bugAddCommand, bugsCommand } from './cli/commands/bugs.js';
 import { statusCommand } from './cli/commands/status.js';
 import { searchCommand } from './cli/commands/search.js';
+import { summaryCommand, summaryByCommand } from './cli/commands/summary.js';
+import { linkCommand } from './cli/commands/link.js';
 
 const program = new Command();
 
@@ -91,6 +93,30 @@ program
   .description('Busca em todos os arquivos')
   .argument('<termo>', 'Termo de busca')
   .action(searchCommand);
+
+// ─── Summary ──────────────────────────────────────────────
+
+program
+  .command('summary')
+  .description('Gera resumo inteligente do mês com IA')
+  .option('--mes <numero>', 'Mês (1-12)')
+  .option('--ano <numero>', 'Ano')
+  .action(summaryCommand);
+
+program
+  .command('summaryby')
+  .description('Gera resumo por período: week, month, year')
+  .argument('<tipo>', 'Tipo: week | month | year')
+  .argument('[referencia]', 'Referência de data (ex: 2026-03-01, 2026-02, 2025)')
+  .action(summaryByCommand);
+
+// ─── Link ─────────────────────────────────────────────────
+
+program
+  .command('link')
+  .description('Vincula uma entrada da daily a uma task ou bug')
+  .argument('<id>', 'ID da task ou bug (ex: TASK-001, BUG-003)')
+  .action(linkCommand);
 
 // ─── Parse & Run ──────────────────────────────────────────
 
