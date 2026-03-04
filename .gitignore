@@ -8,3 +8,8 @@ dailys/
 tasks/
 bugs/
 reports/
+
+# AI generated
+progress.txt
+prd.json
+.last-branch
