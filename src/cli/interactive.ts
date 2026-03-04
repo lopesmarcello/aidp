@@ -1,12 +1,15 @@
 import readline from 'readline';
 import chalk from 'chalk';
+import inquirer from 'inquirer';
 import { ui } from './ui.js';
 import { getCurrentDate } from '../config/defaults.js';
-import { dailyCommand } from './commands/daily.js';
+import { dailyCommand, dailyAddCommand } from './commands/daily.js';
 import { tasksCommand } from './commands/tasks.js';
 import { bugsCommand } from './commands/bugs.js';
 import { statusCommand } from './commands/status.js';
 import { searchCommand } from './commands/search.js';
+import { FileManager } from '../core/fileManager.js';
+import { findProjectRoot } from '../config/loader.js';
 
 const VERSION = '0.1.0';
 
@@ -201,8 +204,78 @@ function renderHelp(specificCmd?: string): void {
   console.log();
 }
 
-async function handleCommand(input: string): Promise<void> {
-  const tokens = tokenize(input);
+/** Extract unique categories from the current month's daily file. */
+function getRecentCategories(): string[] {
+  try {
+    const root = findProjectRoot();
+    const fm = new FileManager(root);
+    const result = fm.readDaily();
+    if (!result) return [];
+    const cats = new Set<string>();
+    for (const entry of result.entries) {
+      for (const item of entry.items) {
+        if (item.category) cats.add(item.category);
+      }
+    }
+    return Array.from(cats).slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+/** Run the /dailyadd wizard using inquirer prompts. */
+async function runDailyAddWizard(): Promise<void> {
+  const recentCategories = getRecentCategories();
+
+  try {
+    const { description } = await inquirer.prompt<{ description: string }>([
+      {
+        type: 'input',
+        name: 'description',
+        message: 'Descrição da atividade:',
+        validate: (v: string) => v.trim().length > 0 || 'Informe uma descrição.',
+      },
+    ]);
+
+    let text = description.trim();
+
+    if (recentCategories.length > 0) {
+      const categoryChoices = [
+        ...recentCategories.map(c => ({ name: `[${c}]`, value: c })),
+        { name: 'Sem prefixo', value: '' },
+      ];
+
+      const { category } = await inquirer.prompt<{ category: string }>([
+        {
+          type: 'list',
+          name: 'category',
+          message: 'Categoria/prefixo:',
+          choices: categoryChoices,
+        },
+      ]);
+
+      if (category) {
+        text = `[${category}] ${text}`;
+      }
+    }
+
+    await dailyAddCommand(text);
+  } catch (err) {
+    // Ctrl+C / user cancelled (inquirer throws on force-close)
+    if (
+      err instanceof Error &&
+      (err.message.includes('force closed') || err.name === 'ExitPromptError')
+    ) {
+      console.log();
+      console.log(ui.warn('Wizard cancelado.'));
+      return;
+    }
+    throw err;
+  }
+}
+
+async function handleCommand(inputStr: string): Promise<void> {
+  const tokens = tokenize(inputStr);
   if (tokens.length === 0) return;
 
   const cmd = tokens[0].toLowerCase();
@@ -251,6 +324,16 @@ async function handleCommand(input: string): Promise<void> {
         break;
       }
 
+      case '/dailyadd': {
+        const text = args['_'] || '';
+        if (text) {
+          await dailyAddCommand(text);
+        } else {
+          await runDailyAddWizard();
+        }
+        break;
+      }
+
       case '/help': {
         const specificCmd = args['_'] || undefined;
         renderHelp(specificCmd);
@@ -258,7 +341,7 @@ async function handleCommand(input: string): Promise<void> {
       }
 
       default: {
-        console.log(ui.warn(`Comando desconhecido: ${chalk.bold(input)}`));
+        console.log(ui.warn(`Comando desconhecido: ${chalk.bold(inputStr)}`));
         console.log(ui.info('Digite /help para ver os comandos disponíveis.'));
         console.log();
         break;
