@@ -8,6 +8,7 @@ import { tasksCommand, taskAddCommand } from './commands/tasks.js';
 import { bugsCommand, bugAddCommand } from './commands/bugs.js';
 import { statusCommand } from './commands/status.js';
 import { searchCommand } from './commands/search.js';
+import { summaryCommand, summaryByCommand } from './commands/summary.js';
 import { FileManager } from '../core/fileManager.js';
 import { findProjectRoot } from '../config/loader.js';
 import { getRecentProjects, getRecentTags, recordProject, recordTags } from '../core/history.js';
@@ -470,6 +471,161 @@ async function runBugAddWizard(prefilled: { description?: string; projeto?: stri
   }
 }
 
+/** Run the /summary wizard to select period. */
+async function runSummaryWizard(): Promise<void> {
+  const { year: cy, month: cm } = getCurrentDate();
+
+  try {
+    const periodChoices = [
+      { name: 'Este mês', value: 'current' },
+      { name: 'Semana passada', value: 'lastweek' },
+      { name: 'Mês/ano específico', value: 'specific' },
+    ];
+
+    const { periodChoice } = await inquirer.prompt<{ periodChoice: string }>([
+      {
+        type: 'list',
+        name: 'periodChoice',
+        message: 'Período do resumo:',
+        choices: periodChoices,
+      },
+    ]);
+
+    if (periodChoice === 'current') {
+      await summaryCommand({ mes: String(cm), ano: String(cy) });
+    } else if (periodChoice === 'lastweek') {
+      // Calculate last Monday
+      const today = new Date(cy, cm - 1, getCurrentDate().day);
+      const dow = today.getDay();
+      const daysToLastMon = (dow === 0 ? 6 : dow - 1) + 7;
+      const lastMonday = new Date(today);
+      lastMonday.setDate(today.getDate() - daysToLastMon);
+      const ref = `${lastMonday.getFullYear()}-${String(lastMonday.getMonth() + 1).padStart(2, '0')}-${String(lastMonday.getDate()).padStart(2, '0')}`;
+      await summaryByCommand('week', ref);
+    } else {
+      // Specific month/year
+      const { mes, ano } = await inquirer.prompt<{ mes: string; ano: string }>([
+        {
+          type: 'input',
+          name: 'mes',
+          message: 'Mês (1-12):',
+          default: String(cm),
+          validate: (v: string) => {
+            const n = parseInt(v, 10);
+            return (n >= 1 && n <= 12) || 'Mês inválido.';
+          },
+        },
+        {
+          type: 'input',
+          name: 'ano',
+          message: 'Ano (YYYY):',
+          default: String(cy),
+          validate: (v: string) => {
+            const n = parseInt(v, 10);
+            return (n >= 2020 && n <= 2100) || 'Ano inválido.';
+          },
+        },
+      ]);
+      await summaryCommand({ mes, ano });
+    }
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('force closed') || err.name === 'ExitPromptError')
+    ) {
+      console.log();
+      console.log(ui.warn('Wizard cancelado.'));
+      return;
+    }
+    throw err;
+  }
+}
+
+/** Run the /summaryby wizard to select criteria. */
+async function runSummaryByWizard(): Promise<void> {
+  const { year: cy, month: cm } = getCurrentDate();
+
+  try {
+    const criteriaChoices = [
+      { name: 'Semana (week)', value: 'week' },
+      { name: 'Mês (month)', value: 'month' },
+      { name: 'Ano (year)', value: 'year' },
+    ];
+
+    const { criteria } = await inquirer.prompt<{ criteria: string }>([
+      {
+        type: 'list',
+        name: 'criteria',
+        message: 'Critério do resumo:',
+        choices: criteriaChoices,
+      },
+    ]);
+
+    let referencia: string | undefined;
+    if (criteria === 'week') {
+      const { refDate } = await inquirer.prompt<{ refDate: string }>([
+        {
+          type: 'input',
+          name: 'refDate',
+          message: 'Data de referência (YYYY-MM-DD, Enter = esta semana):',
+          default: '',
+        },
+      ]);
+      referencia = refDate.trim() || undefined;
+    } else if (criteria === 'month') {
+      const { mes, ano } = await inquirer.prompt<{ mes: string; ano: string }>([
+        {
+          type: 'input',
+          name: 'mes',
+          message: 'Mês (1-12):',
+          default: String(cm),
+          validate: (v: string) => {
+            const n = parseInt(v, 10);
+            return (n >= 1 && n <= 12) || 'Mês inválido.';
+          },
+        },
+        {
+          type: 'input',
+          name: 'ano',
+          message: 'Ano (YYYY):',
+          default: String(cy),
+          validate: (v: string) => {
+            const n = parseInt(v, 10);
+            return (n >= 2020 && n <= 2100) || 'Ano inválido.';
+          },
+        },
+      ]);
+      referencia = `${ano}-${mes.padStart(2, '0')}`;
+    } else {
+      const { ano } = await inquirer.prompt<{ ano: string }>([
+        {
+          type: 'input',
+          name: 'ano',
+          message: 'Ano (YYYY):',
+          default: String(cy),
+          validate: (v: string) => {
+            const n = parseInt(v, 10);
+            return (n >= 2020 && n <= 2100) || 'Ano inválido.';
+          },
+        },
+      ]);
+      referencia = ano.trim() || undefined;
+    }
+
+    await summaryByCommand(criteria, referencia);
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('force closed') || err.name === 'ExitPromptError')
+    ) {
+      console.log();
+      console.log(ui.warn('Wizard cancelado.'));
+      return;
+    }
+    throw err;
+  }
+}
+
 async function handleCommand(inputStr: string): Promise<void> {
   const tokens = tokenize(inputStr);
   if (tokens.length === 0) return;
@@ -553,6 +709,27 @@ async function handleCommand(inputStr: string): Promise<void> {
           if (projeto) recordProject(projeto);
         } else {
           await runBugAddWizard({ projeto, severity });
+        }
+        break;
+      }
+
+      case '/summary': {
+        const mes = args['mes'];
+        const ano = args['ano'];
+        if (mes || ano) {
+          await summaryCommand({ mes, ano });
+        } else {
+          await runSummaryWizard();
+        }
+        break;
+      }
+
+      case '/summaryby': {
+        const criteria = args['_'] || '';
+        if (criteria) {
+          await summaryByCommand(criteria);
+        } else {
+          await runSummaryByWizard();
         }
         break;
       }
