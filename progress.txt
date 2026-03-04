@@ -1,3 +1,16 @@
+## 2026-03-04 - US-008
+- Added `/summary` and `/summaryby` commands to `src/cli/interactive.ts`
+- `runSummaryWizard()`: lists 3 period options (este mês, semana passada, mês/ano específico); "semana passada" computes last Monday's date and calls `summaryByCommand('week', ref)`; "mês/ano específico" prompts for mes+ano then calls `summaryCommand`
+- `runSummaryByWizard()`: lists 3 criteria (week/month/year); week asks for optional ref date; month asks mes+ano; year asks ano
+- `/summary --mes N --ano YYYY` and `/summaryby criteria` with args execute directly without wizard
+- Imported `summaryCommand` and `summaryByCommand` from `commands/summary.js`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - `summaryByCommand('month', ref)` expects ref as `"YYYY-MM"` string (it splits on `-`)
+  - `summaryCommand` already handles spinner and error messaging for missing AI provider — no extra wrapper needed
+  - getCurrentDate() returns `{ year, month, day }` — use all three fields when computing relative dates
+---
+
 ## 2026-03-04 - US-007
 - Added `/bugadd` wizard in `src/cli/interactive.ts`
 - `runBugAddWizard()`: Step 1 text input for description, Step 2 `list` for project (recent + 'Novo projeto' + 'Sem projeto'), Step 3 `list` for severity (baixa/media/alta/critica, default media)
