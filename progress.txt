@@ -1,3 +1,30 @@
+## 2026-03-04 - US-007
+- Added `/bugadd` wizard in `src/cli/interactive.ts`
+- `runBugAddWizard()`: Step 1 text input for description, Step 2 `list` for project (recent + 'Novo projeto' + 'Sem projeto'), Step 3 `list` for severity (baixa/media/alta/critica, default media)
+- `/bugadd "desc" --projeto X --severity alta` skips wizard and calls `bugAddCommand` directly
+- Project recorded in history via `recordProject()` after successful bug creation
+- Imported `bugAddCommand` from `commands/bugs.js`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - Severity step uses a fixed list (no custom input needed) — simpler than project/tags
+  - Use `default: 'media'` in the inquirer `list` prompt to highlight the default option
+  - Pattern is identical to `/taskadd` wizard but without tags step
+---
+
+## 2026-03-04 - US-006
+- Added `/taskadd` wizard in `src/cli/interactive.ts`
+- `runTaskAddWizard()`: Step 1 text input for description, Step 2 `list` for project (recent + 'Novo projeto' + 'Sem projeto'), Step 3 `list` for tags (recent + 'Novas tags' + 'Pular')
+- Selecting 'Novo projeto' or 'Novas tags' opens a follow-up `input` prompt
+- `/taskadd "desc" --projeto X --tags a,b` skips wizard and calls `taskAddCommand` directly
+- Project and tags recorded in history via `recordProject()` / `recordTags()` from `src/core/history.ts`
+- Imported `taskAddCommand` from `commands/tasks.js` and history functions from `core/history.js`
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - For "new value" branches in list prompts, use a sentinel value like `__new__` and follow up with an `input` prompt
+  - When prefilled args are provided (via `--projeto`, `--tags`), skip the corresponding wizard steps
+  - Always record project/tags in history AFTER successful task creation
+---
+
 ## 2026-03-04 - US-005
 - Added `/dailyadd` wizard in `src/cli/interactive.ts`
 - `/dailyadd` without text runs wizard: inquirer `input` prompt for description, then `list` prompt for category/prefix if any exist in current month's daily
