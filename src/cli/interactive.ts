@@ -267,47 +267,44 @@ async function runDailyAddWizard(): Promise<void> {
     }
   }
 
+  const categoryChoices = [
+    { name: '[0] Criar nova tag', value: '__new__' },
+    ...allTags.map(c => ({ name: `[${c}]`, value: c })),
+    { name: 'Sem prefixo', value: '' },
+  ];
+
   try {
-    const { description } = await inquirer.prompt<{ description: string }>([
+    // Single prompt call to avoid inquirer v9 multi-call stdin issues
+    const answers = await inquirer.prompt<{
+      description: string;
+      category: string;
+      newTag?: string;
+    }>([
       {
         type: 'input',
         name: 'description',
         message: 'Descrição da atividade:',
         validate: (v: string) => v.trim().length > 0 || 'Informe uma descrição.',
       },
-    ]);
-
-    let text = description.trim();
-
-    // Always show tag selection (even if no tags yet, user can create one)
-    const categoryChoices = [
-      { name: '[0] Criar nova tag', value: '__new__' },
-      ...allTags.map(c => ({ name: `[${c}]`, value: c })),
-      { name: 'Sem prefixo', value: '' },
-    ];
-
-    const { category } = await inquirer.prompt<{ category: string }>([
       {
         type: 'list',
         name: 'category',
         message: 'Tag/prefixo:',
         choices: categoryChoices,
       },
+      {
+        type: 'input',
+        name: 'newTag',
+        message: 'Nome da nova tag:',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        when: (ans: any) => ans.category === '__new__',
+        validate: (v: string) => v.trim().length > 0 || 'Informe um nome para a tag.',
+      },
     ]);
 
-    let selectedTag = category;
-
-    if (category === '__new__') {
-      const { newTag } = await inquirer.prompt<{ newTag: string }>([
-        {
-          type: 'input',
-          name: 'newTag',
-          message: 'Nome da nova tag:',
-          validate: (v: string) => v.trim().length > 0 || 'Informe um nome para a tag.',
-        },
-      ]);
-
-      const trimmedTag = newTag.trim();
+    let selectedTag = answers.category;
+    if (answers.category === '__new__' && answers.newTag) {
+      const trimmedTag = answers.newTag.trim();
       const added = addCustomTag(trimmedTag);
       if (added) {
         console.log(ui.ok(`Tag "${trimmedTag}" criada com sucesso.`));
@@ -317,6 +314,7 @@ async function runDailyAddWizard(): Promise<void> {
       selectedTag = trimmedTag;
     }
 
+    let text = answers.description.trim();
     if (selectedTag && selectedTag !== '__new__') {
       text = `[${selectedTag}] ${text}`;
     }
@@ -855,6 +853,11 @@ function readPromptLine(): Promise<string | null> {
 
 export async function startInteractiveSession(mode: 'default' | 'step' = 'default'): Promise<void> {
   sessionMode = mode;
+
+  // Enter alternate screen buffer (like vim/OpenCode — restores terminal on exit)
+  process.stdout.write('\x1b[?1049h');
+  process.once('exit', () => process.stdout.write('\x1b[?1049l'));
+
   renderHeader();
 
   while (true) {

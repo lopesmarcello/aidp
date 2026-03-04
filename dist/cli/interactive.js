@@ -12,15 +12,34 @@ import { summaryCommand, summaryByCommand } from './commands/summary.js';
 import { FileManager } from '../core/fileManager.js';
 import { findProjectRoot } from '../config/loader.js';
 import { getRecentProjects, getRecentTags, recordProject, recordTags } from '../core/history.js';
+import { getCustomTags, addCustomTag } from '../core/tags.js';
 const VERSION = '0.1.0';
+let sessionMode = 'default';
 function renderHeader() {
+    const termWidth = Math.max(process.stdout.columns || 80, 40);
     const date = getCurrentDate();
     const dateStr = `${String(date.day).padStart(2, '0')}/${String(date.month).padStart(2, '0')}/${date.year}`;
+    const innerWidth = termWidth - 2; // space for │ on each side
+    const hLine = '─'.repeat(innerWidth);
+    // Row 1: "  aidp — Individual Dev Process"
+    const r1VisibleLen = '  aidp — Individual Dev Process'.length;
+    const r1Pad = ' '.repeat(Math.max(0, innerWidth - r1VisibleLen));
+    // Row 2: "  v{VERSION}  {dateStr}"
+    const r2Visible = `  v${VERSION}  ${dateStr}`;
+    const r2Pad = ' '.repeat(Math.max(0, innerWidth - r2Visible.length));
     console.log();
-    console.log(chalk.hex('#7C3AED').bold('  ╭─────────────────────────────────────╮'));
-    console.log(chalk.hex('#7C3AED').bold('  │') + chalk.bold('  aidp') + chalk.gray(' — Individual Dev Process ') + chalk.hex('#7C3AED').bold(' │'));
-    console.log(chalk.hex('#7C3AED').bold('  │') + chalk.gray(`  v${VERSION}`) + '  ' + chalk.hex('#06B6D4')(dateStr) + '                  ' + chalk.hex('#7C3AED').bold('│'));
-    console.log(chalk.hex('#7C3AED').bold('  ╰─────────────────────────────────────╯'));
+    console.log(chalk.hex('#7C3AED').bold('╭' + hLine + '╮'));
+    console.log(chalk.hex('#7C3AED').bold('│') +
+        chalk.bold('  aidp') +
+        chalk.gray(' — Individual Dev Process') +
+        r1Pad +
+        chalk.hex('#7C3AED').bold('│'));
+    console.log(chalk.hex('#7C3AED').bold('│') +
+        chalk.gray(`  v${VERSION}  `) +
+        chalk.hex('#06B6D4')(dateStr) +
+        r2Pad +
+        chalk.hex('#7C3AED').bold('│'));
+    console.log(chalk.hex('#7C3AED').bold('╰' + hLine + '╯'));
     console.log();
     console.log(ui.info('Sessão interativa iniciada. Digite /help para ver os comandos disponíveis.'));
     console.log(ui.info('Digite /exit para sair.'));
@@ -217,33 +236,62 @@ function getRecentCategories() {
 }
 /** Run the /dailyadd wizard using inquirer prompts. */
 async function runDailyAddWizard() {
+    // Merge categories from daily file with custom persisted tags (deduplicated, case insensitive)
     const recentCategories = getRecentCategories();
+    const customTags = getCustomTags();
+    const seen = new Set();
+    const allTags = [];
+    for (const t of [...customTags, ...recentCategories]) {
+        const key = t.toLowerCase();
+        if (!seen.has(key)) {
+            seen.add(key);
+            allTags.push(t);
+        }
+    }
+    const categoryChoices = [
+        { name: '[0] Criar nova tag', value: '__new__' },
+        ...allTags.map(c => ({ name: `[${c}]`, value: c })),
+        { name: 'Sem prefixo', value: '' },
+    ];
     try {
-        const { description } = await inquirer.prompt([
+        // Single prompt call to avoid inquirer v9 multi-call stdin issues
+        const answers = await inquirer.prompt([
             {
                 type: 'input',
                 name: 'description',
                 message: 'Descrição da atividade:',
                 validate: (v) => v.trim().length > 0 || 'Informe uma descrição.',
             },
+            {
+                type: 'list',
+                name: 'category',
+                message: 'Tag/prefixo:',
+                choices: categoryChoices,
+            },
+            {
+                type: 'input',
+                name: 'newTag',
+                message: 'Nome da nova tag:',
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                when: (ans) => ans.category === '__new__',
+                validate: (v) => v.trim().length > 0 || 'Informe um nome para a tag.',
+            },
         ]);
-        let text = description.trim();
-        if (recentCategories.length > 0) {
-            const categoryChoices = [
-                ...recentCategories.map(c => ({ name: `[${c}]`, value: c })),
-                { name: 'Sem prefixo', value: '' },
-            ];
-            const { category } = await inquirer.prompt([
-                {
-                    type: 'list',
-                    name: 'category',
-                    message: 'Categoria/prefixo:',
-                    choices: categoryChoices,
-                },
-            ]);
-            if (category) {
-                text = `[${category}] ${text}`;
+        let selectedTag = answers.category;
+        if (answers.category === '__new__' && answers.newTag) {
+            const trimmedTag = answers.newTag.trim();
+            const added = addCustomTag(trimmedTag);
+            if (added) {
+                console.log(ui.ok(`Tag "${trimmedTag}" criada com sucesso.`));
             }
+            else {
+                console.log(ui.warn(`Tag "${trimmedTag}" já existe.`));
+            }
+            selectedTag = trimmedTag;
+        }
+        let text = answers.description.trim();
+        if (selectedTag && selectedTag !== '__new__') {
+            text = `[${selectedTag}] ${text}`;
         }
         await dailyAddCommand(text);
     }
@@ -592,7 +640,13 @@ async function handleCommand(inputStr) {
         return;
     const cmd = tokens[0].toLowerCase();
     const args = parseArgs(tokens.slice(1));
-    console.log();
+    if (sessionMode === 'step') {
+        console.clear();
+        renderHeader();
+    }
+    else {
+        console.log();
+    }
     try {
         switch (cmd) {
             case '/daily': {
@@ -738,7 +792,11 @@ function readPromptLine() {
         });
     });
 }
-export async function startInteractiveSession() {
+export async function startInteractiveSession(mode = 'default') {
+    sessionMode = mode;
+    // Enter alternate screen buffer (like vim/OpenCode — restores terminal on exit)
+    process.stdout.write('\x1b[?1049h');
+    process.once('exit', () => process.stdout.write('\x1b[?1049l'));
     renderHeader();
     while (true) {
         let input;

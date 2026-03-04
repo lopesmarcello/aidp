@@ -10,8 +10,12 @@ import { summaryCommand, summaryByCommand } from './cli/commands/summary.js';
 import { linkCommand } from './cli/commands/link.js';
 import { startInteractiveSession } from './cli/interactive.js';
 // ─── Interactive Mode ──────────────────────────────────────
-if (process.argv.length === 2) {
-    startInteractiveSession().catch((err) => {
+// Enter interactive mode when no subcommand args are present (only optional --mode=<value>)
+const nonModeArgs = process.argv.slice(2).filter(a => !a.startsWith('--mode='));
+if (nonModeArgs.length === 0) {
+    const modeArg = process.argv.slice(2).find(a => a.startsWith('--mode='));
+    const mode = modeArg ? modeArg.split('=')[1] : 'default';
+    startInteractiveSession(mode === 'step' ? 'step' : 'default').catch((err) => {
         console.error(err);
         process.exit(1);
     });
