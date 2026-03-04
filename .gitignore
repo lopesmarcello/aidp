@@ -1,5 +1,7 @@
 node_modules
 
+dist/ 
+
 # App generated
 .aidp/
 dailys/
