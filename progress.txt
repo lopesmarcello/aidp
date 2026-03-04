@@ -17,3 +17,13 @@ Started: Wed Mar  4 11:42:41 PST 2026
   - Tags de daily items são categorias extraídas de `[tag]` nos textos; custom tags ficam em cache separado
   - O wizard de /dailyadd usa inquirer list — choices com `value: '__new__'` para opção especial funciona bem
 ---
+
+## 2026-03-04 - US-002
+- Implementado modo sequencial de output via flag `--mode=step`
+- Modificado `src/index.ts`: detecção de `--mode=step` no argv (filtrando args não-mode para determinar modo interativo), passa mode para `startInteractiveSession()`
+- Modificado `src/cli/interactive.ts`: variável de módulo `sessionMode`, `startInteractiveSession()` agora aceita parâmetro `mode`, `handleCommand()` usa `console.clear()` + `renderHeader()` em modo step ao invés do simples `console.log()`
+- **Learnings for future iterations:**
+  - O modo interativo é detectado por ausência de args não-mode; `--mode=step` é o único arg permitido sem entrar no modo commander
+  - `sessionMode` é variável de módulo para evitar passar o modo por toda cadeia de funções
+  - `console.clear()` equivale a limpar a tela no terminal; `renderHeader()` reexibe o cabeçalho após limpeza
+---

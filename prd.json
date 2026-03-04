@@ -22,7 +22,7 @@
       "id": "US-002",
       "title": "Modo sequencial de output (--mode=step)",
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "description": "Implementar modo sequencial onde cada resultado de comando limpa o output anterior, exibindo informações uma por vez. Deve ser configurável via flag --mode=step ao iniciar a sessão interativa.",
       "acceptanceCriteria": [
         "Flag --mode=step disponível ao iniciar aidp (ex: aidp --mode=step)",
