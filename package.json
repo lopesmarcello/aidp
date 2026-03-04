@@ -1,0 +1,36 @@
+{
+  "name": "aidp-cli",
+  "version": "0.1.0",
+  "description": "AI-powered Individual Development Process CLI",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "aidp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "keywords": ["cli", "metrics", "devtools", "ai", "idp"],
+  "license": "MIT",
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "gray-matter": "^4.0.3",
+    "toml": "^3.0.0",
+    "dotenv": "^16.4.5",
+    "glob": "^10.3.10",
+    "ora": "^8.0.1",
+    "boxen": "^7.1.1",
+    "cli-table3": "^0.6.5",
+    "figures": "^6.1.0",
+    "inquirer": "^9.2.14"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "tsx": "^4.7.0",
+    "@types/node": "^22.0.0",
+    "@types/inquirer": "^9.0.7"
+  }
+}
