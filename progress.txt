@@ -17,3 +17,23 @@ Started: Wed Mar  4 06:04:27 PST 2026
   - Stub providers already implement isAvailable() via env var checks (except ollama which uses HTTP)
   - US-002 through US-004 should replace the stub implementations with real SDK calls
 ---
+
+## 2026-03-04 - US-002 through US-010 (Fase 2 completa)
+### Implementado:
+- **US-002**: groq.ts (groq-sdk), ollama.ts (fetch /api/chat)
+- **US-003**: anthropic.ts (@anthropic-ai/sdk, system msg separado, tokensUsed=input+output)
+- **US-004**: openai.ts (openai SDK, tokensUsed=total_tokens)
+- **US-005**: tokenEstimator.ts, prompts.ts (buildSummaryPrompt, buildDeduplicationPrompt)
+- **US-006**: summaryCommand em summary.ts — spinner, dedup pipeline, salva relatório
+- **US-007**: summaryByCommand — week/month/year com cálculo ISO week number
+- **US-008**: extractKeywords, findKeywordCandidates, deduplicateDailyItems no indexer.ts
+- **US-009**: aiDeduplicateCandidates no indexer.ts, saveConfirmedLinks na classe Indexer
+- **US-010**: linkCommand em link.ts — inquirer list, rewrite daily file, update cache
+- Todos os comandos registrados em src/index.ts
+- `npx tsc --noEmit` passa sem erros
+
+### Learnings:
+- Summary command obtém provider antes do spinner para mostrar erro de API key antes de iniciar
+- aiDeduplicateCandidates usa regex `/\{[\s\S]*\}/` para extrair JSON de resposta com markdown code blocks
+- summaryby week usa ISO week number; Month delega para summaryCommand; Year usa readAllTasks/readAllBugs
+- link.ts localiza linha no arquivo por contagem de itens por data (não por texto exato) para robustez

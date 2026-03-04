@@ -34,8 +34,8 @@
         "Typecheck passes"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented groq.ts using groq-sdk with chat completions. Implemented ollama.ts using fetch for /api/chat. Both set provider/model in AIResponse. groq-sdk installed."
     },
     {
       "id": "US-003",
@@ -50,8 +50,8 @@
         "Typecheck passes"
       ],
       "priority": 3,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented anthropic.ts using @anthropic-ai/sdk. System messages separated, tokensUsed = input+output tokens."
     },
     {
       "id": "US-004",
@@ -67,8 +67,8 @@
         "Typecheck passes"
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Implemented openai.ts using openai SDK. tokensUsed = usage.total_tokens. Factory in provider.ts already handled 'openai' case."
     },
     {
       "id": "US-005",
@@ -84,8 +84,8 @@
         "Typecheck passes"
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Created tokenEstimator.ts (estimateTokens: 1 token ≈ 4 chars). Created prompts.ts with buildSummaryPrompt and buildDeduplicationPrompt returning AIMessage[]."
     },
     {
       "id": "US-006",
@@ -106,8 +106,8 @@
         "Typecheck passes"
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Created summary.ts with summaryCommand. Uses ora spinner, collects data, runs dedup pipeline, calls getAvailableProvider, saves to reports/{year}/{month}.md. Shows provider/model in header. Registered in index.ts."
     },
     {
       "id": "US-007",
@@ -126,8 +126,8 @@
         "Typecheck passes"
       ],
       "priority": 7,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added summaryByCommand supporting week/month/year. Week collects Mon-Sun data, year uses readAllTasks/readAllBugs. Reports saved as semana-NN.md, month-name.md, anual.md. Registered in index.ts."
     },
     {
       "id": "US-008",
@@ -145,8 +145,8 @@
         "Typecheck passes"
       ],
       "priority": 8,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added extractKeywords (removes PT+EN stopwords), findKeywordCandidates (overlap>0.3), deduplicateDailyItems (explicit links=1.0, kw>=0.7=auto-linked, 0.3-0.7=candidates). DeduplicationResult type exported."
     },
     {
       "id": "US-009",
@@ -163,8 +163,8 @@
         "Typecheck passes"
       ],
       "priority": 9,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Added aiDeduplicateCandidates to indexer.ts — calls buildDeduplicationPrompt, parses JSON safely with regex fallback, filters confidence>=0.7. Added saveConfirmedLinks to Indexer class. summaryCommand runs full pipeline before building prompt."
     },
     {
       "id": "US-010",
@@ -184,8 +184,8 @@
         "Typecheck passes"
       ],
       "priority": 10,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Created link.ts with linkCommand. Validates ID in index, shows unlinked daily items via inquirer list, rewrites daily file inserting {ID}, updates index cache via saveConfirmedLinks. Registered in index.ts."
     }
   ]
 }

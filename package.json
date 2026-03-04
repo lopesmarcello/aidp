@@ -12,25 +12,34 @@
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js"
   },
-  "keywords": ["cli", "metrics", "devtools", "ai", "idp"],
+  "keywords": [
+    "cli",
+    "metrics",
+    "devtools",
+    "ai",
+    "idp"
+  ],
   "license": "MIT",
   "dependencies": {
-    "chalk": "^5.3.0",
-    "commander": "^12.1.0",
-    "gray-matter": "^4.0.3",
-    "toml": "^3.0.0",
-    "dotenv": "^16.4.5",
-    "glob": "^10.3.10",
-    "ora": "^8.0.1",
+    "@anthropic-ai/sdk": "^0.78.0",
     "boxen": "^7.1.1",
+    "chalk": "^5.3.0",
     "cli-table3": "^0.6.5",
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.5",
     "figures": "^6.1.0",
-    "inquirer": "^9.2.14"
+    "glob": "^10.3.10",
+    "gray-matter": "^4.0.3",
+    "groq-sdk": "^0.37.0",
+    "inquirer": "^9.2.14",
+    "openai": "^6.25.0",
+    "ora": "^8.0.1",
+    "toml": "^3.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.4.0",
-    "tsx": "^4.7.0",
+    "@types/inquirer": "^9.0.7",
     "@types/node": "^22.0.0",
-    "@types/inquirer": "^9.0.7"
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0"
   }
 }
