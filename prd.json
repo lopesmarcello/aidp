@@ -7,7 +7,7 @@
       "id": "US-001",
       "title": "Tags customizadas persistentes para daily items",
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "description": "Permitir que o usuário crie e selecione tags customizadas ao adicionar daily items via wizard /dailyadd. As tags devem ser persistidas em arquivo local e carregadas nas próximas execuções. Não permitir duplicatas (case insensitive).",
       "acceptanceCriteria": [
         "Wizard /dailyadd exibe lista numerada de tags existentes + opção [0] Criar nova tag",

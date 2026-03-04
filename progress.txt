@@ -1,0 +1,19 @@
+## Codebase Patterns
+- Tags e categorias de daily items: categorias vêm de `[tag]` nos itens de daily (extraídas via `getRecentCategories()`); custom tags persistidas em `.aidp/cache/tags.json` via `src/core/tags.ts`
+- Config dir: `.aidp/`, cache dir: `.aidp/cache/` — usar `getConfigDir()` e `path.join(getConfigDir(r), 'cache', 'arquivo.json')`
+- prd.json está no .gitignore — usar `git add -f prd.json` para commitá-lo
+
+# Ralph Progress Log
+Started: Wed Mar  4 11:42:41 PST 2026
+---
+
+## 2026-03-04 - US-001
+- Implementado sistema de tags customizadas persistentes para daily items
+- Criado `src/core/tags.ts`: funções `getCustomTags()` e `addCustomTag()` com storage em `.aidp/cache/tags.json`
+- Atualizado `src/cli/interactive.ts`: `runDailyAddWizard` agora exibe lista combinada de tags customizadas + categorias recentes do daily, com opção `[0] Criar nova tag`; criação valida entrada, persiste tag, detecta duplicatas (case insensitive)
+- Criado `prd.json` a partir de `AIDP_PRD.md` com 3 user stories
+- **Learnings for future iterations:**
+  - prd.json está no .gitignore — precisa de `git add -f prd.json` para commitar
+  - Tags de daily items são categorias extraídas de `[tag]` nos textos; custom tags ficam em cache separado
+  - O wizard de /dailyadd usa inquirer list — choices com `value: '__new__'` para opção especial funciona bem
+---
