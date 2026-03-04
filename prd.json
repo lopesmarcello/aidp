@@ -1,191 +1,156 @@
 {
-  "project": "aidp-cli",
-  "branchName": "ralph/fase2-ai-intelligence",
-  "description": "Fase 2 — Inteligência: AI provider abstraction, summary commands, and smart deduplication",
+  "project": "AIDP-CLI",
+  "branchName": "ralph/interactive-terminal-ui",
+  "description": "Interface Interativa de Terminal (REPL) - substituir CLI one-shot por sessão persistente estilo REPL com wizards e sugestões inteligentes",
   "userStories": [
     {
       "id": "US-001",
-      "title": "AI provider interface and factory (provider.ts)",
-      "description": "As a developer, I need a unified AI provider interface so all AI features use a consistent API regardless of which provider is configured.",
+      "title": "Criar interface interativa REPL ao rodar `aidp` sem argumentos",
+      "description": "As a user, I want to open an interactive session by running `aidp` with no arguments so that I have a persistent workspace for my development tracking.",
       "acceptanceCriteria": [
-        "Create src/ai/provider.ts with AIMessage, AIResponse, AIProvider interface",
-        "AIProvider has name, isAvailable(): Promise<boolean>, complete(messages, options?) : Promise<AIResponse>",
-        "Create createProvider(config) factory that returns correct provider based on config.ai.provider",
-        "Create getAvailableProvider(config) that tries primary, falls back to fallback, throws if both unavailable",
-        "Typecheck passes"
+        "Rodar `aidp` sem argumentos inicia a interface interativa (não executa nenhum comando one-shot)",
+        "Rodar `aidp <comando>` continua funcionando normalmente (retrocompatibilidade total)",
+        "`src/index.ts` detecta `process.argv.length === 2` para entrar em modo interativo",
+        "A interface exibe um header estilizado com nome do projeto, versão e data atual",
+        "Um prompt de input `> ` é exibido na parte inferior via readline",
+        "A interface mantém histórico de comandos da sessão (seta ↑/↓ navega histórico)",
+        "Digitar `/exit`, `/quit` ou `/q` encerra a interface com mensagem de despedida",
+        "Ctrl+C no prompt vazio encerra a sessão",
+        "A sessão interativa vive em `src/cli/interactive.ts` exportando `startInteractiveSession()`",
+        "Typecheck passa"
       ],
       "priority": 1,
       "passes": true,
-      "notes": "Implemented provider.ts with AIMessage/AIResponse/AIProvider interfaces, createProvider() factory, getAvailableProvider() with fallback. Stub files created for all providers."
+      "notes": ""
     },
     {
       "id": "US-002",
-      "title": "Groq and Ollama provider implementations",
-      "description": "As a user, I want to use Groq (free cloud) and Ollama (local) as AI providers.",
+      "title": "Sistema de histórico para sugestões inteligentes",
+      "description": "As a developer, I need a history tracking module that records recently used projects and tags so that the interface can offer intelligent suggestions in wizards.",
       "acceptanceCriteria": [
-        "Install groq-sdk dependency",
-        "Create src/ai/groq.ts implementing AIProvider using groq-sdk",
-        "Groq isAvailable() returns true when GROQ_API_KEY env var is set",
-        "Groq complete() calls chat completions API and returns AIResponse",
-        "Create src/ai/ollama.ts implementing AIProvider using fetch (no SDK)",
-        "Ollama isAvailable() checks GET http://localhost:11434/api/tags returns 200",
-        "Ollama complete() calls http://localhost:11434/api/chat and returns AIResponse",
-        "Both providers set provider and model fields in AIResponse",
-        "Typecheck passes"
+        "Criar `src/core/history.ts` com leitura/escrita em `.aidp/cache/history.json`",
+        "`getRecentProjects(n: number)` retorna os N projetos mais usados recentemente (sem duplicatas, limite 5 padrão)",
+        "`getRecentTags(n: number)` retorna as N tags mais usadas recentemente (sem duplicatas, limite 5 padrão)",
+        "`recordProject(project: string)` registra um projeto usado",
+        "`recordTags(tags: string[])` registra tags usadas",
+        "Fallback para lista vazia se o arquivo não existir ainda",
+        "Projetos do `config.toml` (campo `projects`, se existir) são mesclados às sugestões de projeto",
+        "Máximo de 20 entradas persistidas por categoria (FIFO)",
+        "Typecheck passa"
       ],
       "priority": 2,
-      "passes": true,
-      "notes": "Implemented groq.ts using groq-sdk with chat completions. Implemented ollama.ts using fetch for /api/chat. Both set provider/model in AIResponse. groq-sdk installed."
+      "passes": false,
+      "notes": ""
     },
     {
       "id": "US-003",
-      "title": "Anthropic provider implementation",
-      "description": "As a user, I want to use Anthropic Claude as my primary AI provider.",
+      "title": "Executar comandos de leitura via `/comando` na interface interativa",
+      "description": "As a user, I want to run read commands like `/daily`, `/tasks`, `/bugs`, `/status`, and `/search` inside the interactive interface so that I don't need to leave the session to check my data.",
       "acceptanceCriteria": [
-        "Install @anthropic-ai/sdk dependency",
-        "Create src/ai/anthropic.ts implementing AIProvider using @anthropic-ai/sdk",
-        "isAvailable() returns true when ANTHROPIC_API_KEY env var is set",
-        "complete() calls messages.create and maps AIMessage[] to Anthropic format (system message separate)",
-        "Returns AIResponse with tokensUsed from usage.input_tokens + usage.output_tokens",
-        "Typecheck passes"
+        "`/daily`, `/daily --mes 2`, `/daily --mes 2 --ano 2025` funcionam e exibem output formatado",
+        "`/tasks`, `/tasks --all`, `/tasks --projeto X` funcionam corretamente",
+        "`/bugs`, `/bugs --all`, `/bugs --projeto X` funcionam corretamente",
+        "`/status` exibe o dashboard dentro da interface",
+        "`/search <termo>` executa a busca e exibe resultados",
+        "Output é renderizado com as mesmas cores e tabelas da CLI atual (reutiliza helpers de `ui.ts`)",
+        "Após o output, o prompt retorna imediatamente para nova entrada",
+        "Comandos desconhecidos exibem mensagem de erro amigável e retornam ao prompt",
+        "Typecheck passa"
       ],
       "priority": 3,
-      "passes": true,
-      "notes": "Implemented anthropic.ts using @anthropic-ai/sdk. System messages separated, tokensUsed = input+output tokens."
+      "passes": false,
+      "notes": ""
     },
     {
       "id": "US-004",
-      "title": "OpenAI provider implementation",
-      "description": "As a user, I want to use OpenAI GPT models as an AI provider.",
+      "title": "Comando `/help` e documentação inline",
+      "description": "As a user, I want to type `/help` to see all available commands with descriptions so that I can discover features without leaving the interface.",
       "acceptanceCriteria": [
-        "Install openai dependency",
-        "Create src/ai/openai.ts implementing AIProvider using openai SDK",
-        "isAvailable() returns true when OPENAI_API_KEY env var is set",
-        "complete() calls chat.completions.create with the messages array",
-        "Returns AIResponse with tokensUsed from usage.total_tokens",
-        "Update createProvider() factory in provider.ts to handle 'openai' case",
-        "Typecheck passes"
+        "`/help` exibe tabela com todos os comandos, suas flags e uma descrição curta",
+        "`/help /taskadd` exibe detalhes e exemplos do comando específico",
+        "A lista de comandos cobre: /daily, /tasks, /bugs, /status, /search, /dailyadd, /taskadd, /bugadd, /summary, /summaryby, /help, /exit",
+        "Typecheck passa"
       ],
       "priority": 4,
-      "passes": true,
-      "notes": "Implemented openai.ts using openai SDK. tokensUsed = usage.total_tokens. Factory in provider.ts already handled 'openai' case."
+      "passes": false,
+      "notes": ""
     },
     {
       "id": "US-005",
-      "title": "Token estimator and prompt templates",
-      "description": "As a developer, I need prompt templates for summary and deduplication operations, and a token estimator to avoid exceeding limits.",
+      "title": "Wizard sequencial para `/dailyadd`",
+      "description": "As a user, I want the interface to guide me step-by-step when I type `/dailyadd` without arguments so that I don't need to memorize the syntax.",
       "acceptanceCriteria": [
-        "Create src/ai/tokenEstimator.ts with estimateTokens(text): number (1 token ≈ 4 chars)",
-        "Create src/ai/prompts.ts with buildSummaryPrompt(data) returning AIMessage[]",
-        "buildSummaryPrompt includes system message with tone/format instructions in PT-BR",
-        "buildSummaryPrompt includes user message with daily, tasks, bugs and dedup metrics",
-        "Create buildDeduplicationPrompt(data) returning AIMessage[]",
-        "buildDeduplicationPrompt instructs AI to return only JSON with matches array",
-        "Typecheck passes"
+        "Digitar `/dailyadd` sem texto inicia o wizard",
+        "Wizard pergunta: 'Descrição da atividade:' com campo de texto livre",
+        "Wizard sugere categorias/prefixos usados recentemente (ex: `[infra]`, `[frontend]`) + opção 'Sem prefixo'",
+        "Após confirmar, a entrada é adicionada ao daily do dia atual",
+        "Digitar `/dailyadd [texto]` com texto usa o valor direto sem abrir wizard",
+        "Em qualquer passo do wizard, Ctrl+C cancela sem erros e retorna ao prompt",
+        "Mensagem de sucesso é exibida após adicionar",
+        "Typecheck passa"
       ],
       "priority": 5,
-      "passes": true,
-      "notes": "Created tokenEstimator.ts (estimateTokens: 1 token ≈ 4 chars). Created prompts.ts with buildSummaryPrompt and buildDeduplicationPrompt returning AIMessage[]."
+      "passes": false,
+      "notes": ""
     },
     {
       "id": "US-006",
-      "title": "aidp summary command",
-      "description": "As a user, I want to run `aidp summary` to generate an AI-powered summary of my activities for the current month.",
+      "title": "Wizard sequencial para `/taskadd` com sugestões inteligentes",
+      "description": "As a user, I want the interface to suggest project names and tags based on my history when adding a task so that I can fill forms faster.",
       "acceptanceCriteria": [
-        "Create src/cli/commands/summary.ts with summaryCommand function",
-        "Command accepts --mes and --ano options (defaults to current month/year)",
-        "Shows spinner (ora) while calling AI",
-        "Collects dailys, tasks, bugs for the period using FileManager",
-        "Shows 'Nenhuma atividade encontrada' message if no data exists",
-        "Calls getAvailableProvider() and buildSummaryPrompt() then provider.complete()",
-        "Displays provider name and model used in output header",
-        "Saves report to reports/{year}/{month-name}.md",
-        "Shows path of saved report",
-        "Shows clear error messages for missing API keys using ui.err() and ui.info()",
-        "Register command in src/index.ts",
-        "Typecheck passes"
+        "Digitar `/taskadd` sem argumentos inicia wizard passo a passo usando @inquirer/prompts",
+        "Passo 1: 'Descrição da task:' — campo de texto livre obrigatório",
+        "Passo 2: 'Projeto:' — lista os últimos 5 projetos usados (do histórico + config.toml) + 'Novo projeto' + 'Sem projeto'",
+        "Passo 3: 'Tags (opcional):' — lista as 5 tags usadas recentemente + 'Novas tags' + 'Pular'",
+        "Selecionar 'Novo projeto' ou 'Novas tags' abre campo de texto livre",
+        "Digitar `/taskadd \"desc\" --projeto X` pula os passos já fornecidos",
+        "Task é criada com ID auto-incrementado correto (ex: TASK-007)",
+        "Projeto e tags são registrados no histórico via `src/core/history.ts`",
+        "Mensagem de sucesso exibe o ID da task criada",
+        "Ctrl+C em qualquer passo cancela sem erros",
+        "Typecheck passa"
       ],
       "priority": 6,
-      "passes": true,
-      "notes": "Created summary.ts with summaryCommand. Uses ora spinner, collects data, runs dedup pipeline, calls getAvailableProvider, saves to reports/{year}/{month}.md. Shows provider/model in header. Registered in index.ts."
+      "passes": false,
+      "notes": ""
     },
     {
       "id": "US-007",
-      "title": "aidp summaryby command",
-      "description": "As a user, I want to generate summaries filtered by specific periods: week, month, or year.",
+      "title": "Wizard sequencial para `/bugadd` com sugestões inteligentes",
+      "description": "As a user, I want the interface to suggest project names and severity levels when adding a bug so that the process is fast and consistent.",
       "acceptanceCriteria": [
-        "Add summaryByCommand to src/cli/commands/summary.ts",
-        "Supports: aidp summaryby week, aidp summaryby week 2026-03-01",
-        "Supports: aidp summaryby month, aidp summaryby month 2026-02",
-        "Supports: aidp summaryby year, aidp summaryby year 2025",
-        "Week period collects data from Monday to Sunday of the target week",
-        "Month period reuses same logic as aidp summary",
-        "Year period collects data from all months of the target year using readAllTasks/readAllBugs",
-        "Report saved in correct path per period type: semana-NN.md, month-name.md, anual.md",
-        "Register command in src/index.ts",
-        "Typecheck passes"
+        "Digitar `/bugadd` sem argumentos inicia wizard passo a passo usando @inquirer/prompts",
+        "Passo 1: 'Descrição do bug:' — campo de texto livre obrigatório",
+        "Passo 2: 'Projeto:' — lista os últimos 5 projetos usados + 'Novo projeto' + 'Sem projeto'",
+        "Passo 3: 'Severidade:' — lista fixa: `baixa`, `media`, `alta`, `critica` com destaque na default (`media`)",
+        "Selecionar 'Novo projeto' abre campo de texto livre",
+        "Digitar `/bugadd \"desc\" --severity alta` pula os passos já fornecidos",
+        "Bug é criado com ID auto-incrementado correto (ex: BUG-003)",
+        "Projeto é registrado no histórico via `src/core/history.ts`",
+        "Mensagem de sucesso exibe o ID do bug criado",
+        "Ctrl+C em qualquer passo cancela sem erros",
+        "Typecheck passa"
       ],
       "priority": 7,
-      "passes": true,
-      "notes": "Added summaryByCommand supporting week/month/year. Week collects Mon-Sun data, year uses readAllTasks/readAllBugs. Reports saved as semana-NN.md, month-name.md, anual.md. Registered in index.ts."
+      "passes": false,
+      "notes": ""
     },
     {
       "id": "US-008",
-      "title": "Keyword-based deduplication in indexer",
-      "description": "As a developer, I need the indexer to detect duplicate activities between dailys and tasks/bugs using keyword matching, to avoid counting them twice in summaries.",
+      "title": "Suporte a `/summary` e `/summaryby` na interface interativa",
+      "description": "As a user, I want to run `/summary` inside the interactive interface so that I can generate AI summaries without leaving my session.",
       "acceptanceCriteria": [
-        "Add extractKeywords(text): string[] to indexer — removes stopwords (e.g. 'de', 'da', 'do', 'para', 'com', 'em', 'e', 'a', 'o') and normalizes to lowercase",
-        "Add findKeywordCandidates(dailyText, entries) that returns entries with keyword overlap > 0.3",
-        "Add deduplicateDailyItems(dailyEntries, indexCache) that: (1) extracts explicit {ID} links, (2) finds keyword candidates for unlinked items",
-        "Items with explicit links are marked as linked (score: 1.0)",
-        "Items with keyword match score > 0.7 are auto-linked",
-        "Items with score 0.3-0.7 are returned as candidates for AI confirmation",
-        "Method returns: linked[], candidates[], unlinked[]",
-        "Export the deduplication result type from indexer",
-        "Typecheck passes"
+        "`/summary` sem argumentos pergunta o período via wizard (opções: este mês, semana passada, mês/ano específico)",
+        "Durante geração, exibe spinner com texto 'Gerando resumo com IA...'",
+        "Output do summary é exibido inline na interface com formatação",
+        "Se o provider de IA não estiver configurado, exibe mensagem de erro amigável com instrução de configuração",
+        "`/summaryby` sem critério abre wizard para selecionar critério",
+        "`/summary` e `/summaryby` com argumentos completos executam diretamente sem wizard",
+        "Typecheck passa"
       ],
       "priority": 8,
-      "passes": true,
-      "notes": "Added extractKeywords (removes PT+EN stopwords), findKeywordCandidates (overlap>0.3), deduplicateDailyItems (explicit links=1.0, kw>=0.7=auto-linked, 0.3-0.7=candidates). DeduplicationResult type exported."
-    },
-    {
-      "id": "US-009",
-      "title": "AI-based deduplication and integration with summary",
-      "description": "As a user, I want the summary to accurately count unique activities by using AI to detect semantic duplicates between my daily entries and tasks/bugs.",
-      "acceptanceCriteria": [
-        "Add aiDeduplicateCandidates(candidates, provider) to indexer that calls buildDeduplicationPrompt and parses JSON response",
-        "Parse JSON response safely — on parse failure, log warning and return empty matches",
-        "Only accept matches with confidence >= 0.7",
-        "Confirmed matches are saved to index.json cache",
-        "Update summaryCommand to run full deduplication pipeline before building summary prompt",
-        "deduplicatedCount in buildSummaryPrompt reflects actual unique counts after dedup",
-        "Linked items in summary section show the task/bug ID in parentheses",
-        "Typecheck passes"
-      ],
-      "priority": 9,
-      "passes": true,
-      "notes": "Added aiDeduplicateCandidates to indexer.ts — calls buildDeduplicationPrompt, parses JSON safely with regex fallback, filters confidence>=0.7. Added saveConfirmedLinks to Indexer class. summaryCommand runs full pipeline before building prompt."
-    },
-    {
-      "id": "US-010",
-      "title": "aidp link command",
-      "description": "As a user, I want to manually link a daily entry to a task or bug using an interactive CLI prompt.",
-      "acceptanceCriteria": [
-        "Create src/cli/commands/link.ts with linkCommand function",
-        "Command accepts an ID argument: aidp link TASK-001 or aidp link BUG-003",
-        "Shows error if ID doesn't match any task/bug in the index",
-        "Fetches current month's daily entries that have no explicit {ID} link",
-        "Shows numbered list of unlinked daily entries for user to choose",
-        "Uses inquirer to prompt user to select an entry number or 'n' to cancel",
-        "On selection, rewrites the daily file to insert {ID} after the selected entry text",
-        "Updates index cache to record the new mention",
-        "Shows success message with the linked text and ID",
-        "Register command in src/index.ts",
-        "Typecheck passes"
-      ],
-      "priority": 10,
-      "passes": true,
-      "notes": "Created link.ts with linkCommand. Validates ID in index, shows unlinked daily items via inquirer list, rewrites daily file inserting {ID}, updates index cache via saveConfirmedLinks. Registered in index.ts."
+      "passes": false,
+      "notes": ""
     }
   ]
 }
