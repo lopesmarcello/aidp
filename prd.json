@@ -1,0 +1,49 @@
+{
+  "projectName": "AIDP UI Improvements",
+  "branchName": "ralph/aidp-ui-improvements",
+  "description": "Melhorias na interface interativa CLI: fullscreen layout, output sequencial e tags customizadas para daily items.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Tags customizadas persistentes para daily items",
+      "priority": 1,
+      "passes": true,
+      "description": "Permitir que o usuário crie e selecione tags customizadas ao adicionar daily items via wizard /dailyadd. As tags devem ser persistidas em arquivo local e carregadas nas próximas execuções. Não permitir duplicatas (case insensitive).",
+      "acceptanceCriteria": [
+        "Wizard /dailyadd exibe lista numerada de tags existentes + opção [0] Criar nova tag",
+        "Ao escolher criar nova tag, solicitar input textual com validação (não vazia)",
+        "Tag criada é persistida em arquivo local (tags.json no diretório .aidp)",
+        "Tags customizadas aparecem nas próximas execuções da sessão interativa",
+        "Não permite criação de tags duplicadas (case insensitive)",
+        "Fluxo não trava se usuário cancelar"
+      ]
+    },
+    {
+      "id": "US-002",
+      "title": "Modo sequencial de output (--mode=step)",
+      "priority": 2,
+      "passes": true,
+      "description": "Implementar modo sequencial onde cada resultado de comando limpa o output anterior, exibindo informações uma por vez. Deve ser configurável via flag --mode=step ao iniciar a sessão interativa.",
+      "acceptanceCriteria": [
+        "Flag --mode=step disponível ao iniciar aidp (ex: aidp --mode=step)",
+        "Em modo step, tela é limpa antes de cada output de comando",
+        "Header da aplicação é reexibido após limpeza",
+        "Histórico não se acumula visualmente (cada comando substitui o anterior)",
+        "Modo padrão (sem flag) mantém comportamento atual de acumulação"
+      ]
+    },
+    {
+      "id": "US-003",
+      "title": "Fullscreen layout com header fixo e largura total",
+      "priority": 3,
+      "passes": true,
+      "description": "Melhorar o layout da sessão interativa para ocupar visualmente 100% da largura do terminal. O header deve se adaptar ao tamanho do terminal, e a sessão deve reagir corretamente a resize do terminal.",
+      "acceptanceCriteria": [
+        "Header da sessão interativa ocupa 100% da largura do terminal",
+        "Header exibe corretamente em terminais de diferentes larguras",
+        "Ao redimensionar o terminal, próximo output usa a nova largura correta",
+        "Não há flickering excessivo ou artefatos visuais durante o uso normal"
+      ]
+    }
+  ]
+}
