@@ -5,7 +5,7 @@ import { ui } from './ui.js';
 import { getCurrentDate } from '../config/defaults.js';
 import { dailyCommand, dailyAddCommand } from './commands/daily.js';
 import { tasksCommand, taskAddCommand } from './commands/tasks.js';
-import { bugsCommand } from './commands/bugs.js';
+import { bugsCommand, bugAddCommand } from './commands/bugs.js';
 import { statusCommand } from './commands/status.js';
 import { searchCommand } from './commands/search.js';
 import { FileManager } from '../core/fileManager.js';
@@ -378,6 +378,98 @@ async function runTaskAddWizard(prefilled: { description?: string; projeto?: str
   }
 }
 
+/** Run the /bugadd wizard using inquirer prompts. */
+async function runBugAddWizard(prefilled: { description?: string; projeto?: string; severity?: string }): Promise<void> {
+  const SEVERITIES = ['baixa', 'media', 'alta', 'critica'];
+
+  try {
+    // Step 1: Description
+    let description = prefilled.description ?? '';
+    if (!description.trim()) {
+      const ans = await inquirer.prompt<{ description: string }>([
+        {
+          type: 'input',
+          name: 'description',
+          message: 'Descrição do bug:',
+          validate: (v: string) => v.trim().length > 0 || 'Informe uma descrição.',
+        },
+      ]);
+      description = ans.description.trim();
+    }
+
+    // Step 2: Project
+    let projeto = prefilled.projeto ?? undefined;
+    if (!projeto) {
+      const recentProjects = getRecentProjects(5);
+      const projectChoices = [
+        ...recentProjects.map(p => ({ name: p, value: p })),
+        { name: 'Novo projeto', value: '__new__' },
+        { name: 'Sem projeto', value: '' },
+      ];
+
+      const { projectChoice } = await inquirer.prompt<{ projectChoice: string }>([
+        {
+          type: 'list',
+          name: 'projectChoice',
+          message: 'Projeto:',
+          choices: projectChoices,
+        },
+      ]);
+
+      if (projectChoice === '__new__') {
+        const { newProject } = await inquirer.prompt<{ newProject: string }>([
+          {
+            type: 'input',
+            name: 'newProject',
+            message: 'Nome do projeto:',
+            validate: (v: string) => v.trim().length > 0 || 'Informe um nome.',
+          },
+        ]);
+        projeto = newProject.trim() || undefined;
+      } else {
+        projeto = projectChoice || undefined;
+      }
+    }
+
+    // Step 3: Severity
+    let severity = prefilled.severity ?? undefined;
+    if (!severity) {
+      const severityChoices = SEVERITIES.map(s => ({
+        name: s === 'media' ? `${s} (padrão)` : s,
+        value: s,
+      }));
+
+      const { severityChoice } = await inquirer.prompt<{ severityChoice: string }>([
+        {
+          type: 'list',
+          name: 'severityChoice',
+          message: 'Severidade:',
+          choices: severityChoices,
+          default: 'media',
+        },
+      ]);
+
+      severity = severityChoice;
+    }
+
+    // Create the bug
+    await bugAddCommand(description, { projeto, severity });
+
+    // Record project in history
+    if (projeto) recordProject(projeto);
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes('force closed') || err.name === 'ExitPromptError')
+    ) {
+      console.log();
+      console.log(ui.warn('Wizard cancelado.'));
+      return;
+    }
+    throw err;
+  }
+}
+
 async function handleCommand(inputStr: string): Promise<void> {
   const tokens = tokenize(inputStr);
   if (tokens.length === 0) return;
@@ -448,6 +540,19 @@ async function handleCommand(inputStr: string): Promise<void> {
           if (tags) recordTags(tags.split(',').map((t: string) => t.trim()).filter(Boolean));
         } else {
           await runTaskAddWizard({ projeto, tags });
+        }
+        break;
+      }
+
+      case '/bugadd': {
+        const description = args['_'] || '';
+        const projeto = args['projeto'];
+        const severity = args['severity'];
+        if (description) {
+          await bugAddCommand(description, { projeto, severity });
+          if (projeto) recordProject(projeto);
+        } else {
+          await runBugAddWizard({ projeto, severity });
         }
         break;
       }
