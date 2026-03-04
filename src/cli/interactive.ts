@@ -90,6 +90,117 @@ function parseArgs(tokens: string[]): Record<string, string> {
   return result;
 }
 
+interface CommandHelp {
+  usage: string;
+  description: string;
+  flags?: string;
+  examples?: string[];
+}
+
+const COMMANDS: Record<string, CommandHelp> = {
+  '/daily': {
+    usage: '/daily [--mes N] [--ano YYYY]',
+    description: 'Exibe entradas do diário de desenvolvimento',
+    flags: '--mes N (mês), --ano YYYY (ano)',
+    examples: ['/daily', '/daily --mes 2', '/daily --mes 2 --ano 2025'],
+  },
+  '/tasks': {
+    usage: '/tasks [--all] [--projeto X] [--mes N] [--ano YYYY]',
+    description: 'Lista tasks registradas',
+    flags: '--all (todas), --projeto X (filtrar projeto)',
+    examples: ['/tasks', '/tasks --all', '/tasks --projeto meu-app'],
+  },
+  '/bugs': {
+    usage: '/bugs [--all] [--projeto X] [--mes N] [--ano YYYY]',
+    description: 'Lista bugs registrados',
+    flags: '--all (todos), --projeto X (filtrar projeto)',
+    examples: ['/bugs', '/bugs --all', '/bugs --projeto meu-app'],
+  },
+  '/status': {
+    usage: '/status',
+    description: 'Exibe dashboard com estatísticas gerais',
+    examples: ['/status'],
+  },
+  '/search': {
+    usage: '/search <termo>',
+    description: 'Busca entradas por texto',
+    examples: ['/search autenticação', '/search "fix de login"'],
+  },
+  '/dailyadd': {
+    usage: '/dailyadd [texto]',
+    description: 'Adiciona entrada no diário do dia atual (wizard se sem texto)',
+    examples: ['/dailyadd', '/dailyadd implementei o login com JWT'],
+  },
+  '/taskadd': {
+    usage: '/taskadd ["desc"] [--projeto X] [--tags a,b]',
+    description: 'Cria nova task (wizard se sem argumentos)',
+    examples: ['/taskadd', '/taskadd "Refatorar autenticação" --projeto api'],
+  },
+  '/bugadd': {
+    usage: '/bugadd ["desc"] [--projeto X] [--severity alta]',
+    description: 'Registra novo bug (wizard se sem argumentos)',
+    flags: '--severity: baixa | media | alta | critica',
+    examples: ['/bugadd', '/bugadd "NPE ao salvar" --severity alta'],
+  },
+  '/summary': {
+    usage: '/summary [--mes N] [--ano YYYY]',
+    description: 'Gera resumo IA do período (wizard se sem argumentos)',
+    examples: ['/summary', '/summary --mes 3 --ano 2025'],
+  },
+  '/summaryby': {
+    usage: '/summaryby [criterio]',
+    description: 'Gera resumo IA por critério (wizard se sem argumento)',
+    examples: ['/summaryby', '/summaryby projeto'],
+  },
+  '/help': {
+    usage: '/help [/comando]',
+    description: 'Lista comandos disponíveis ou exibe detalhes de um comando',
+    examples: ['/help', '/help /taskadd'],
+  },
+  '/exit': {
+    usage: '/exit',
+    description: 'Encerra a sessão interativa (também: /quit, /q)',
+    examples: ['/exit'],
+  },
+};
+
+function renderHelp(specificCmd?: string): void {
+  if (specificCmd) {
+    const key = specificCmd.startsWith('/') ? specificCmd : `/${specificCmd}`;
+    const help = COMMANDS[key.toLowerCase()];
+    if (!help) {
+      console.log(ui.warn(`Comando não encontrado: ${chalk.bold(key)}`));
+      console.log(ui.info('Use /help para ver todos os comandos.'));
+      console.log();
+      return;
+    }
+    console.log(ui.header(key));
+    console.log(`  ${chalk.gray('Uso:')}        ${chalk.bold(help.usage)}`);
+    console.log(`  ${chalk.gray('Descrição:')}  ${help.description}`);
+    if (help.flags) {
+      console.log(`  ${chalk.gray('Flags:')}      ${help.flags}`);
+    }
+    if (help.examples && help.examples.length > 0) {
+      console.log(`  ${chalk.gray('Exemplos:')}`);
+      help.examples.forEach(ex => console.log(`    ${chalk.hex('#06B6D4')(ex)}`));
+    }
+    console.log();
+    return;
+  }
+
+  console.log(ui.header('Comandos disponíveis'));
+  console.log();
+  const rows = Object.entries(COMMANDS).map(([cmd, help]) => [
+    chalk.hex('#7C3AED').bold(cmd),
+    chalk.gray(help.usage.replace(cmd, '').trim()),
+    help.description,
+  ]);
+  console.log(ui.table(['Comando', 'Flags / Args', 'Descrição'], rows));
+  console.log();
+  console.log(ui.info('Para detalhes de um comando: /help /taskadd'));
+  console.log();
+}
+
 async function handleCommand(input: string): Promise<void> {
   const tokens = tokenize(input);
   if (tokens.length === 0) return;
@@ -137,6 +248,12 @@ async function handleCommand(input: string): Promise<void> {
       case '/search': {
         const term = args['_'] || '';
         await searchCommand(term);
+        break;
+      }
+
+      case '/help': {
+        const specificCmd = args['_'] || undefined;
+        renderHelp(specificCmd);
         break;
       }
 
