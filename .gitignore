@@ -13,3 +13,6 @@ reports/
 progress.txt
 prd.json
 .last-branch
+
+# Private docs
+INSTALL_AS_COMMAND.md
