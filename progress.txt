@@ -1,0 +1,19 @@
+# Ralph Progress Log
+Started: Wed Mar  4 06:04:27 PST 2026
+---
+
+## Codebase Patterns
+- All src files use ESM with `.js` extension imports (even for .ts files)
+- AidpConfig from `src/config/defaults.ts` has `ai.provider`, `ai.model`, `ai.fallback`, `ai.providers` fields
+- Use lazy dynamic imports in provider.ts to avoid loading unused SDKs
+- Typecheck: `npx tsc --noEmit`
+---
+
+## 2026-03-04 - US-001
+- What was implemented: AIMessage, AIResponse, AIProvider interfaces + createProvider() factory + getAvailableProvider() with fallback logic in src/ai/provider.ts. Stub provider files created for anthropic, openai, groq, ollama.
+- Files changed: src/ai/provider.ts, src/ai/anthropic.ts, src/ai/openai.ts, src/ai/groq.ts, src/ai/ollama.ts
+- **Learnings for future iterations:**
+  - provider.ts uses lazy dynamic imports so each provider SDK is only loaded when needed
+  - Stub providers already implement isAvailable() via env var checks (except ollama which uses HTTP)
+  - US-002 through US-004 should replace the stub implementations with real SDK calls
+---
