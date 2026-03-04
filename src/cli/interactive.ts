@@ -19,14 +19,38 @@ const VERSION = '0.1.0';
 let sessionMode: 'default' | 'step' = 'default';
 
 function renderHeader(): void {
+  const termWidth = Math.max(process.stdout.columns || 80, 40);
   const date = getCurrentDate();
   const dateStr = `${String(date.day).padStart(2, '0')}/${String(date.month).padStart(2, '0')}/${date.year}`;
 
+  const innerWidth = termWidth - 2; // space for │ on each side
+  const hLine = '─'.repeat(innerWidth);
+
+  // Row 1: "  aidp — Individual Dev Process"
+  const r1VisibleLen = '  aidp — Individual Dev Process'.length;
+  const r1Pad = ' '.repeat(Math.max(0, innerWidth - r1VisibleLen));
+
+  // Row 2: "  v{VERSION}  {dateStr}"
+  const r2Visible = `  v${VERSION}  ${dateStr}`;
+  const r2Pad = ' '.repeat(Math.max(0, innerWidth - r2Visible.length));
+
   console.log();
-  console.log(chalk.hex('#7C3AED').bold('  ╭─────────────────────────────────────╮'));
-  console.log(chalk.hex('#7C3AED').bold('  │') + chalk.bold('  aidp') + chalk.gray(' — Individual Dev Process ') + chalk.hex('#7C3AED').bold(' │'));
-  console.log(chalk.hex('#7C3AED').bold('  │') + chalk.gray(`  v${VERSION}`) + '  ' + chalk.hex('#06B6D4')(dateStr) + '                  ' + chalk.hex('#7C3AED').bold('│'));
-  console.log(chalk.hex('#7C3AED').bold('  ╰─────────────────────────────────────╯'));
+  console.log(chalk.hex('#7C3AED').bold('╭' + hLine + '╮'));
+  console.log(
+    chalk.hex('#7C3AED').bold('│') +
+    chalk.bold('  aidp') +
+    chalk.gray(' — Individual Dev Process') +
+    r1Pad +
+    chalk.hex('#7C3AED').bold('│')
+  );
+  console.log(
+    chalk.hex('#7C3AED').bold('│') +
+    chalk.gray(`  v${VERSION}  `) +
+    chalk.hex('#06B6D4')(dateStr) +
+    r2Pad +
+    chalk.hex('#7C3AED').bold('│')
+  );
+  console.log(chalk.hex('#7C3AED').bold('╰' + hLine + '╯'));
   console.log();
   console.log(ui.info('Sessão interativa iniciada. Digite /help para ver os comandos disponíveis.'));
   console.log(ui.info('Digite /exit para sair.'));
