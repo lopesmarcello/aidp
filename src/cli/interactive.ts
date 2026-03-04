@@ -12,6 +12,7 @@ import { summaryCommand, summaryByCommand } from './commands/summary.js';
 import { FileManager } from '../core/fileManager.js';
 import { findProjectRoot } from '../config/loader.js';
 import { getRecentProjects, getRecentTags, recordProject, recordTags } from '../core/history.js';
+import { getCustomTags, addCustomTag } from '../core/tags.js';
 
 const VERSION = '0.1.0';
 
@@ -227,7 +228,18 @@ function getRecentCategories(): string[] {
 
 /** Run the /dailyadd wizard using inquirer prompts. */
 async function runDailyAddWizard(): Promise<void> {
+  // Merge categories from daily file with custom persisted tags (deduplicated, case insensitive)
   const recentCategories = getRecentCategories();
+  const customTags = getCustomTags();
+  const seen = new Set<string>();
+  const allTags: string[] = [];
+  for (const t of [...customTags, ...recentCategories]) {
+    const key = t.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      allTags.push(t);
+    }
+  }
 
   try {
     const { description } = await inquirer.prompt<{ description: string }>([
@@ -241,24 +253,46 @@ async function runDailyAddWizard(): Promise<void> {
 
     let text = description.trim();
 
-    if (recentCategories.length > 0) {
-      const categoryChoices = [
-        ...recentCategories.map(c => ({ name: `[${c}]`, value: c })),
-        { name: 'Sem prefixo', value: '' },
-      ];
+    // Always show tag selection (even if no tags yet, user can create one)
+    const categoryChoices = [
+      { name: '[0] Criar nova tag', value: '__new__' },
+      ...allTags.map(c => ({ name: `[${c}]`, value: c })),
+      { name: 'Sem prefixo', value: '' },
+    ];
 
-      const { category } = await inquirer.prompt<{ category: string }>([
+    const { category } = await inquirer.prompt<{ category: string }>([
+      {
+        type: 'list',
+        name: 'category',
+        message: 'Tag/prefixo:',
+        choices: categoryChoices,
+      },
+    ]);
+
+    let selectedTag = category;
+
+    if (category === '__new__') {
+      const { newTag } = await inquirer.prompt<{ newTag: string }>([
         {
-          type: 'list',
-          name: 'category',
-          message: 'Categoria/prefixo:',
-          choices: categoryChoices,
+          type: 'input',
+          name: 'newTag',
+          message: 'Nome da nova tag:',
+          validate: (v: string) => v.trim().length > 0 || 'Informe um nome para a tag.',
         },
       ]);
 
-      if (category) {
-        text = `[${category}] ${text}`;
+      const trimmedTag = newTag.trim();
+      const added = addCustomTag(trimmedTag);
+      if (added) {
+        console.log(ui.ok(`Tag "${trimmedTag}" criada com sucesso.`));
+      } else {
+        console.log(ui.warn(`Tag "${trimmedTag}" já existe.`));
       }
+      selectedTag = trimmedTag;
+    }
+
+    if (selectedTag && selectedTag !== '__new__') {
+      text = `[${selectedTag}] ${text}`;
     }
 
     await dailyAddCommand(text);
