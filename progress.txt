@@ -1,3 +1,16 @@
+## 2026-03-04 - US-003
+- Added command routing in `src/cli/interactive.ts` for `/daily`, `/tasks`, `/bugs`, `/status`, `/search`
+- Implemented `tokenize()` (quote-aware split) and `parseArgs()` (--flag value parser) helpers
+- Commands call existing command functions directly (dailyCommand, tasksCommand, bugsCommand, statusCommand, searchCommand)
+- readline is paused during async command execution and resumed after, preventing prompt overlap
+- Unknown commands show friendly error + hint to /help
+- Files changed: `src/cli/interactive.ts`
+- **Learnings for future iterations:**
+  - Pause `rl` before awaiting async handlers: `rl.pause()` / `rl.resume()` prevents prompt overlap
+  - `tokenize()` handles quoted strings; `parseArgs()` maps `--flag value` to object keys; positional args go in `_`
+  - Command functions already accept optional options objects — pass undefined-safe flags directly
+---
+
 ## Codebase Patterns
 - Use `npx tsc --noEmit` for typecheck
 - All imports use `.js` extension even for `.ts` files (ESM)
