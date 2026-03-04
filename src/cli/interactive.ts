@@ -754,52 +754,71 @@ async function handleCommand(inputStr: string): Promise<void> {
   }
 }
 
+/** Read a single line from stdin via a fresh readline interface. */
+function readPromptLine(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+
+    let resolved = false;
+    const doResolve = (value: string | null) => {
+      if (resolved) return;
+      resolved = true;
+      rl.close();
+      resolve(value);
+    };
+
+    process.stdout.write(chalk.hex('#7C3AED').bold('> '));
+
+    rl.once('line', (line) => {
+      doResolve(line);
+    });
+
+    rl.once('SIGINT', () => {
+      console.log();
+      doResolve(null);
+    });
+
+    rl.once('close', () => {
+      doResolve(null);
+    });
+  });
+}
+
 export async function startInteractiveSession(): Promise<void> {
   renderHeader();
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    prompt: chalk.hex('#7C3AED').bold('> '),
-    historySize: 100,
-    terminal: true,
-  });
+  while (true) {
+    let input: string | null;
 
-  rl.prompt();
-
-  rl.on('line', async (line: string) => {
-    const input = line.trim();
-
-    if (!input) {
-      rl.prompt();
-      return;
+    try {
+      input = await readPromptLine();
+    } catch {
+      break;
     }
 
-    if (input === '/exit' || input === '/quit' || input === '/q') {
+    // EOF or Ctrl+C
+    if (input === null) {
+      console.log(ui.ok('Sessão encerrada.'));
+      console.log();
+      break;
+    }
+
+    const trimmed = input.trim();
+    if (!trimmed) continue;
+
+    if (trimmed === '/exit' || trimmed === '/quit' || trimmed === '/q') {
       console.log();
       console.log(ui.ok('Até logo! Sessão encerrada.'));
       console.log();
-      rl.close();
-      process.exit(0);
+      break;
     }
 
-    // Pause readline while handling async command
-    rl.pause();
-    await handleCommand(input);
-    rl.resume();
-    rl.prompt();
-  });
+    await handleCommand(trimmed);
+  }
 
-  rl.on('SIGINT', () => {
-    // Ctrl+C on empty prompt: close session
-    console.log();
-    console.log(ui.ok('Sessão encerrada.'));
-    console.log();
-    rl.close();
-    process.exit(0);
-  });
-
-  rl.on('close', () => {
-    process.exit(0);
-  });
+  process.exit(0);
 }
