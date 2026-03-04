@@ -16,6 +16,8 @@ import { getCustomTags, addCustomTag } from '../core/tags.js';
 
 const VERSION = '0.1.0';
 
+let sessionMode: 'default' | 'step' = 'default';
+
 function renderHeader(): void {
   const date = getCurrentDate();
   const dateStr = `${String(date.day).padStart(2, '0')}/${String(date.month).padStart(2, '0')}/${date.year}`;
@@ -667,7 +669,12 @@ async function handleCommand(inputStr: string): Promise<void> {
   const cmd = tokens[0].toLowerCase();
   const args = parseArgs(tokens.slice(1));
 
-  console.log();
+  if (sessionMode === 'step') {
+    console.clear();
+    renderHeader();
+  } else {
+    console.log();
+  }
 
   try {
     switch (cmd) {
@@ -822,7 +829,8 @@ function readPromptLine(): Promise<string | null> {
   });
 }
 
-export async function startInteractiveSession(): Promise<void> {
+export async function startInteractiveSession(mode: 'default' | 'step' = 'default'): Promise<void> {
+  sessionMode = mode;
   renderHeader();
 
   while (true) {
